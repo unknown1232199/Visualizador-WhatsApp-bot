@@ -1,0 +1,21 @@
+{
+  "name": "visualizador-whatsapp-bot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "check": "node --check src/index.js && node --check src/media-store.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^7.2.2",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "mime-types": "^2.1.35",
+    "pino": "^9.6.0",
+    "qrcode-terminal": "^0.12.0"
+  }
+}

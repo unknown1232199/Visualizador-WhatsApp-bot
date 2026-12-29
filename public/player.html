@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Visualizador</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #090b10; color: #f5f7fb; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 22px; }
+    main { width: min(920px, 100%); }
+    .top { display: flex; justify-content: space-between; gap: 16px; align-items: center; margin-bottom: 18px; }
+    h1 { font-size: clamp(20px, 4vw, 28px); margin: 0; overflow-wrap: anywhere; }
+    .tag { color: #aab4c5; font-size: 12px; border: 1px solid #303848; padding: 6px 10px; border-radius: 999px; white-space: nowrap; }
+    .stage { background: #111722; border: 1px solid #273142; border-radius: 20px; padding: clamp(12px, 3vw, 24px); min-height: 260px; display: grid; place-items: center; overflow: hidden; }
+    video, img { display: block; max-width: 100%; max-height: 72vh; border-radius: 12px; }
+    audio { width: 100%; margin-top: 22px; }
+    canvas { width: 100%; height: 260px; display: block; }
+    .audio-wrap { width: 100%; }
+    .hint { color: #9ca8bb; font-size: 13px; margin-top: 16px; text-align: center; }
+    .error { color: #ffb4a9; text-align: center; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="top">
+      <h1 id="name">Visualizador</h1>
+      <span class="tag" id="kind">Cargando</span>
+    </div>
+    <section class="stage" id="stage"><p>Cargando archivo temporal…</p></section>
+    <p class="hint" id="hint">El archivo se elimina automáticamente cuando vence el enlace.</p>
+  </main>
+  <script>
+    const id = location.pathname.split('/').filter(Boolean).pop();
+    const mediaUrl = `/media/${encodeURIComponent(id)}`;
+    const stage = document.querySelector('#stage');
+    const name = document.querySelector('#name');
+    const kind = document.querySelector('#kind');
+    const hint = document.querySelector('#hint');
+
+    function showError(message) {
+      stage.innerHTML = '';
+      const text = document.createElement('p');
+      text.className = 'error';
+      text.textContent = message;
+      stage.append(text);
+    }
+
+    async function start() {
+      const response = await fetch(`/meta/${encodeURIComponent(id)}`, { cache: 'no-store' });
+      if (!response.ok) throw new Error('Este enlace expiró o el archivo ya fue eliminado.');
+      const data = await response.json();
+      name.textContent = data.filename;
+      kind.textContent = data.kind.toUpperCase();
+      stage.innerHTML = '';
+
+      if (data.kind === 'video') {
+        const video = document.createElement('video');
+        video.controls = true;
+        video.playsInline = true;
+        video.preload = 'metadata';
+        video.src = mediaUrl;
+        stage.append(video);
+        hint.textContent = 'Reproducción del video original, sin recomprimir.';
+        return;
+      }
+
+      if (data.kind === 'image') {
+        const image = document.createElement('img');
+        image.alt = data.filename;
+        image.src = mediaUrl;
+        stage.append(image);
+        hint.textContent = 'Imagen original.';
+        return;
+      }
+
+      if (data.kind === 'audio') {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'audio-wrap';
+        const canvas = document.createElement('canvas');
+        canvas.width = 1200;
+        canvas.height = 320;
+        const audio = document.createElement('audio');
+        audio.controls = true;
+        audio.preload = 'metadata';
+        audio.crossOrigin = 'anonymous';
+        audio.src = mediaUrl;
+        wrapper.append(canvas, audio);
+        stage.append(wrapper);
+
+        const context = new (window.AudioContext || window.webkitAudioContext)();
+        const analyser = context.createAnalyser();
+        analyser.fftSize = 256;
+        const source = context.createMediaElementSource(audio);
+        source.connect(analyser);
+        analyser.connect(context.destination);
+        const values = new Uint8Array(analyser.frequencyBinCount);
+        const drawing = canvas.getContext('2d');
+
+        function draw() {
+          requestAnimationFrame(draw);
+          analyser.getByteFrequencyData(values);
+          drawing.clearRect(0, 0, canvas.width, canvas.height);
+          const barWidth = canvas.width / values.length;
+          for (let i = 0; i < values.length; i++) {
+            const height = values[i] * 0.85;
+            drawing.fillStyle = `hsl(${190 + i * 0.45}, 85%, 62%)`;
+            drawing.fillRect(i * barWidth, (canvas.height - height) / 2, Math.max(2, barWidth - 3), height);
+          }
+        }
+        draw();
+        audio.addEventListener('play', () => context.resume());
+        hint.textContent = 'Visualizador de audio en tiempo real. El archivo original no se modifica.';
+        return;
+      }
+
+      throw new Error('Tipo de archivo no compatible.');
+    }
+
+    start().catch(error => showError(error.message));
+  </script>
+</body>
+</html>
