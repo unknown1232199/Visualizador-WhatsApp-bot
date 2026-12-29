@@ -1,4 +1,4 @@
-import { createReadStream, createWriteStream } from 'node:fs';
+import { createWriteStream } from 'node:fs';
 import { mkdir, readdir, rm, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -139,6 +139,3 @@ export function startMediaCleanup(logger) {
   timer.unref();
 }
 
-export function openMediaStream(record) {
-  return createReadStream(record.path);
-}
