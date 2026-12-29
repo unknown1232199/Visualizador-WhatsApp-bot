@@ -4,10 +4,8 @@ import pino from 'pino';
 import qrcode from 'qrcode-terminal';
 import makeWASocket, {
   DisconnectReason,
-  downloadMediaMessage,
   useMultiFileAuthState
 } from '@whiskeysockets/baileys';
-import { Boom } from '@hapi/boom';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -114,7 +112,7 @@ async function connectWhatsApp() {
 
     if (update.connection === 'open') logger.info('WhatsApp connected');
     if (update.connection === 'close') {
-      const statusCode = new Boom(update.lastDisconnect?.error).output?.statusCode;
+      const statusCode = update.lastDisconnect?.error?.output?.statusCode;
       if (statusCode === DisconnectReason.loggedOut) {
         logger.error('WhatsApp session logged out. Remove auth_info and pair again.');
         return;
