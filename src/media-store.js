@@ -65,7 +65,7 @@ export async function createTemporaryMedia(message, socket, logger) {
   const id = randomUUID().replaceAll('-', '');
   const hintedName = found.media.fileName || `media.${mime.extension(classification.mimeType) || 'bin'}`;
   const filename = safeFilename(hintedName, `media.${id}`);
-  const extension = path.extname(filename) || `.${mime.extension(classification.mimeType) || 'bin'}`;
+  const extension = `.${mime.extension(classification.mimeType) || path.extname(filename).slice(1) || 'bin'}`;
   const diskPath = path.join(tempDir, `${id}${extension}`);
   let bytes = 0;
 
