@@ -12,7 +12,6 @@ import {
   createTemporaryMedia,
   getTemporaryMedia,
   initializeMediaStore,
-  openMediaStream,
   startMediaCleanup
 } from './media-store.js';
 
